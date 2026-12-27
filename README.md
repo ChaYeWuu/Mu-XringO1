@@ -6,18 +6,21 @@
 
 | 机型 | 代号 | 内存 / 核心 | UEFI 版本 | 实机状态 |
 | :--- | :--- | :--- | :--- | :--- |
-| 小米 Pad 7 Ultra | `jinghu` | 12 GiB / 10-Core SMP | `v80-os234-univ` | ✅ **已实机验证通过**（三系统合并版 + HyperOS 2/3/4 通用安全内存映射） |
-| 小米 15S Pro | `dijun` | 16 GiB / 10-Core SMP | `v80-os234-univ` | ✅ **已实机验证通过**（三系统合并版 + HyperOS 2/3/4 通用安全内存映射 + 完整 9-HID DSDT，Win11 25H2 触控/Wi-Fi 7/蓝牙/GPU/电池/按键/NPU 实测通过） |
-| 小米 Pad 7S Pro | `violin` | 12 GiB / 10-Core SMP | `v80-os234-univ` | ✅ **已实机验证通过**（对齐 `jinghu` 架构：内置 UFS `QCOM24A5` + HyperOS 2/3/4 通用安全内存映射 + 5 项多系统选单，已实测进 Windows 11 桌面） |
+| 小米 Pad 7 Ultra | `jinghu` | 12 / 16 GiB 自适应 / 10-Core SMP | `v80-os234-dynram` | ✅ **已实机验证通过**（三系统合并版 + HyperOS 2/3/4 通用安全内存映射 + FDT 动态内存容量自适应） |
+| 小米 15S Pro | `dijun` | 16 GiB / 10-Core SMP | `v80-os234-dynram` | ✅ **已实机验证通过**（三系统合并版 + HyperOS 2/3/4 通用安全内存映射 + 完整 9-HID DSDT，Win11 25H2 触控/Wi-Fi 7/蓝牙/GPU/电池/按键/NPU 实测通过） |
+| 小米 Pad 7S Pro | `violin` | **8 / 12 / 16 GiB 自适应** / 10-Core SMP | `v80-os234-dynram` | ✅ **已实机验证通过**（对齐 `jinghu` 架构：内置 UFS `QCOM24A5` + HyperOS 2/3/4 通用安全内存映射 + FDT 动态内存容量自适应，**8 GiB / 12 GiB 均已实测进 Windows 11 桌面**） |
 
-## HyperOS 2 / 3 / 4 通用安全内存映射（`v80-os234-univ`）
+## HyperOS 2 / 3 / 4 通用安全内存映射与动态内存自适应（`v80-os234-dynram`）
 
-为兼容不同版本 HyperOS ABL 的保留内存区间（包含 HyperOS 4 早期低地址保留区、Display Logo 帧缓冲前移至 `0x20000000` 及 HyperOS 2 的 88 MiB XHEE 保留区 `0x70010000..0x75810000`），`jinghu` / `dijun` / `violin` 三机型均已统一采用交集安全内存映射与对应的 EBS 安全 RAM 白名单：
-- `Low RAM 1`：`0x011400000 .. 0x020000000`（236 MiB）
-- `Display Reserved`：`0x020000000 .. 0x034200000`（`DPU_LOGO_MEM_MIN = 0x20000000`）
-- `Low RAM 1B`：`0x04A400000 .. 0x05DC80000`（312.5 MiB）
-- `Low RAM 2`：`0x075810000 .. 0x0A0000000`（679.94 MiB）
-- `Low RAM 3`：`0x0A1100000 .. 0x0B4000000`（303 MiB）
+为兼容不同版本 HyperOS ABL 的保留内存区间（包含 HyperOS 4 早期低地址保留区、Display Logo 帧缓冲前移至 `0x20000000` 及 HyperOS 2 的 88 MiB XHEE 保留区 `0x70010000..0x75810000`），并解决同机型不同内存容量版本（如 `violin` 8G / 12G / 16G、`jinghu` 12G / 16G）硬编码 Bank 1 上限导致 8G 机型在 Windows 徽标卡死不转圈的问题，三机型现统一采用：
+- **Bank 0 交集安全内存映射**：
+  - `Low RAM 1`：`0x011400000 .. 0x020000000`（236 MiB）
+  - `Display Reserved`：`0x020000000 .. 0x034200000`（`DPU_LOGO_MEM_MIN = 0x20000000`）
+  - `Low RAM 1B`：`0x04A400000 .. 0x05DC80000`（312.5 MiB）
+  - `Low RAM 2`：`0x075810000 .. 0x0A0000000`（679.94 MiB）
+  - `Low RAM 3`：`0x0A1100000 .. 0x0B4000000`（303 MiB）
+- **Bank 1 & SMBIOS 实机 FDT 动态内存自适应（`O1DynamicRam.h`）**：
+  - `PrePi` 建 MMU 前直接解析 `BootShim` 交接的实机 ABL FDT（`/memory@0` 与 `/reserved-memory`），自动裁剪 `System RAM Main` 上限并避开 Bank 1 末尾保护区（`border_prot_mem1`），同时联动更新 `O1AcpiDxe` EBS 安全扫描范围与 SMBIOS Type 16/17/19 内存容量上报，单份镜像免区分 8G / 12G / 16G。
 
 ## 三系统引导与双槽全 UEFI 机制（v80 合并版）
 
@@ -45,9 +48,9 @@
   - `O1PmicKeyDxe`：音量键/电源键 SPMI 轮询输入
   - `O1FdtDxe`：设备树保留内存解析
   - `Applications/O1AndroidBoot` & `Applications/O1LinuxBoot` & `Library/O1MultiBootMenuLib`：三系统合并选单（ESP 优先 Android + 异槽回退 + Linux 直启）
-- `Platforms/Xiaomi/jinghuPkg/`：小米 Pad 7 Ultra 内存映射（12 GiB）、SMBIOS 与 ACPI DSDT
+- `Platforms/Xiaomi/jinghuPkg/`：小米 Pad 7 Ultra 动态内存映射（12 / 16 GiB）、SMBIOS 与 ACPI DSDT
 - `Platforms/Xiaomi/dijunPkg/`：小米 15S Pro 内存映射（16 GiB）、SMBIOS 与 ACPI DSDT
-- `Platforms/Xiaomi/violinPkg/`：小米 Pad 7S Pro 内存映射（12 GiB）、SMBIOS (`25053RP5CC`) 与对齐 `jinghu` 架构的 ACPI DSDT（含内置 `UFS0 (ACPI\QCOM24A5)` 与 `XRNG3653` Novatek 触控）
+- `Platforms/Xiaomi/violinPkg/`：小米 Pad 7S Pro 动态内存映射（8 / 12 / 16 GiB）、SMBIOS (`25053RP5CC`) 与对齐 `jinghu` 架构的 ACPI DSDT（含内置 `UFS0 (ACPI\QCOM24A5)` 与 `XRNG3653` Novatek 触控）
 - `BootShim/`：Linux Image 头部垫片（`REQUIRES_KERNEL_HEADER=1` 输出标准 64B ARM64 Image 头并 4 KiB 对齐，兼容 `violin` ABL 校验）
 - `tools/O1-ESP-Boot-Sync-KSU/`：KernelSU ESP Boot 自动/手动同步模块源码
 - `scripts/`：WSL CLANGDWARF 编译打包参考脚本

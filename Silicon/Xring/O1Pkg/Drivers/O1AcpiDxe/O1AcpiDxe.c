@@ -13,6 +13,7 @@
 #include <Protocol/SimpleFileSystem.h>
 #include <Library/NonDiscoverableDeviceRegistrationLib.h>
 #include "XrAcpi.h"
+#include <O1DynamicRam.h>
 
 extern CONST UINT16  mXrUsbComboFw[];
 extern UINTN         mXrUsbComboFwSize;
@@ -2041,7 +2042,9 @@ O1PatchWindowsKernelAtEbs (
   VOID
   )
 {
-  UINT64  Bank1End = FixedPcdGet64 (PcdSystemMemoryBase) + FixedPcdGet64 (PcdSystemMemorySize) - 0x2000ULL;
+  UINT64  Bank1End = O1GetDetectedBank1UsableEnd (
+                       FixedPcdGet64 (PcdSystemMemoryBase) + FixedPcdGet64 (PcdSystemMemorySize) - 0x2000ULL
+                       );
   struct {
     UINT64  Base;
     UINT64  End;

@@ -32,7 +32,10 @@ _Start:
 
   str   x3, [x2, #0]
   str   x0, [x2, #8]
+  str   xzr, [x2, #0x40]        /* Clear O1_RAM_HANDOFF magic so PrePi always re-parses live FDT */
   dc    civac, x2
+  add   x3, x2, #0x40
+  dc    civac, x3
   dsb   sy
 
   mov   x4, x1

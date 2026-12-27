@@ -1,4 +1,5 @@
 #include <Library/MemoryMapLib.h>
+#include <O1DynamicRam.h>
 
 //
 // Memory map for Xiaomi Pad 7 Ultra (jinghu / XRING O1, 12 GiB LPDDR5X)
@@ -58,6 +59,16 @@ GetMemoryMap (
   OUT EFI_MEMORY_REGION_DESCRIPTOR **MemoryDescriptor,
   OUT UINT8                         *MemoryDescriptorCount)
 {
+  UINT64  Bank1End = O1DetectAndPublishDynamicRam (0x2FFFFE000ULL, 12ULL * SIZE_1GB);
+  UINTN   Idx;
+
+  for (Idx = 0; Idx < ARRAY_SIZE (gMemoryDescriptor); Idx++) {
+    if (gMemoryDescriptor[Idx].Address == O1_MAIN_RAM_START_ADDR) {
+      gMemoryDescriptor[Idx].Length = Bank1End - O1_MAIN_RAM_START_ADDR;
+      break;
+    }
+  }
+
   *MemoryDescriptor      = gMemoryDescriptor;
   *MemoryDescriptorCount = ARRAY_SIZE (gMemoryDescriptor);
 }

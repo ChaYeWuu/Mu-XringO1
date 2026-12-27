@@ -11,4 +11,5 @@
 
 [Packages]
   MdePkg/MdePkg.dec
+  O1Pkg/O1Pkg.dec
   SiliciumPkg/SiliciumPkg.dec

@@ -1,4 +1,5 @@
 Build/
+out/
 *.img
 *.fd
 *.efi

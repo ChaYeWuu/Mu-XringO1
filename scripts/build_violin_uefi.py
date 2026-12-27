@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-VERSION = "v80-os234-univ"
+VERSION = "v80-os234-dynram"
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 FD_BASE = "0x100000000"

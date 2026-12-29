@@ -1003,7 +1003,7 @@ ExitBootServices (IN EFI_EVENT Event, IN VOID *Context)
     Status = ReleaseLists ();
     if (EFI_ERROR (Status)) { HaltQuarantined (); }
   }
-  if (*(volatile UINT64 *)(UINTN)0x100480010ULL != 0x4F31414E44524F49ULL) {
+  if (*(volatile UINT64 *)(UINTN)0x100480010ULL != 0x4F31414E44524F49ULL && *(volatile UINT64 *)(UINTN)0x100480010ULL != 0x4F314D41434F5331ULL) {
     /* O1_SKIP_WIN_EBS_MAGIC: Keep ReleaseLists()-restored ABL UFS state intact for Android xr_ufs.ko */
     WindowsControllerHandoff ();
   }

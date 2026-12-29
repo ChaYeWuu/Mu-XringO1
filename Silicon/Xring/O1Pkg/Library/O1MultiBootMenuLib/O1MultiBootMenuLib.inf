@@ -1,5 +1,5 @@
 ## @file
-#  XRING O1 Multi-Boot Graphical Menu (DeviceBootManagerLib implementation).
+#  XRING O1 Multi-Boot Graphical Menu (v4 OLED DeviceBootManagerLib implementation).
 #
 #  SPDX-License-Identifier: BSD-2-Clause-Patent
 ##
@@ -9,13 +9,15 @@
   BASE_NAME                      = O1MultiBootMenuLib
   FILE_GUID                      = 9B28D7F1-5C63-4E92-B401-6A8F2D3C5E01
   MODULE_TYPE                    = DXE_DRIVER
-  VERSION_STRING                 = 1.0
+  VERSION_STRING                 = 2.0
   LIBRARY_CLASS                  = DeviceBootManagerLib|DXE_DRIVER
 
 [Sources]
   O1MultiBootMenuLib.c
+  O1MultiBootMenuAssets.h
 
 [Packages]
+  ArmPkg/ArmPkg.dec
   MdePkg/MdePkg.dec
   MdeModulePkg/MdeModulePkg.dec
   MsCorePkg/MsCorePkg.dec
@@ -43,14 +45,22 @@
 [Guids]
   gO1AndroidBootFileGuid
   gO1LinuxBootFileGuid
+  gUniXNUAppFileGuid
 
 [Protocols]
   gEfiFirmwareVolume2ProtocolGuid
   gEfiGraphicsOutputProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
   gEfiSimpleTextInProtocolGuid
 
 [Pcd]
+  gArmTokenSpaceGuid.PcdSystemMemorySize
   gEfiMdeModulePkgTokenSpaceGuid.PcdBootManagerMenuFile
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailModel
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailSku
   gO1PkgTokenSpaceGuid.PcdO1AndroidSlotSuffix
   gO1PkgTokenSpaceGuid.PcdO1MenuTitle
+  gO1PkgTokenSpaceGuid.PcdO1MenuDeviceName
+  gO1PkgTokenSpaceGuid.PcdO1MenuShowLinux
+  gO1PkgTokenSpaceGuid.PcdO1MenuShowMacOs
   gO1PkgTokenSpaceGuid.PcdO1EnableUefiUsbBoot

@@ -2197,7 +2197,7 @@ O1ExitBootServicesHook (
   )
 {
   O1ClearPanAndSpan ();
-  if (*(volatile UINT64 *)(UINTN)0x100480010ULL == 0x4F31414E44524F49ULL) {
+  if (*(volatile UINT64 *)(UINTN)0x100480010ULL == 0x4F31414E44524F49ULL || *(volatile UINT64 *)(UINTN)0x100480010ULL == 0x4F314D41434F5331ULL) {
     /* O1_SKIP_WIN_EBS_MAGIC: Direct Android Linux boot — skip Windows ntoskrnl patching & reset UEFI USB host */
     EFI_STATUS  EbsStatus = mO1OrigExitBootServices (ImageHandle, MapKey);
     if (!EFI_ERROR (EbsStatus)) {
@@ -2269,7 +2269,7 @@ O1OnReadyToBoot (
   if (mO1WinPrepDone) {
     return;
   }
-  if (*(volatile UINT64 *)(UINTN)0x100480010ULL == 0x4F31414E44524F49ULL) {
+  if (*(volatile UINT64 *)(UINTN)0x100480010ULL == 0x4F31414E44524F49ULL || *(volatile UINT64 *)(UINTN)0x100480010ULL == 0x4F314D41434F5331ULL) {
     return;
   }
   mO1WinPrepDone = TRUE;

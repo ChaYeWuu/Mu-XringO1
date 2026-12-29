@@ -49,6 +49,9 @@
 
   # Multi-boot menu handles its own 5s countdown
   gO1PkgTokenSpaceGuid.PcdO1MenuTitle|"XIAOMI 15S PRO - MULTI BOOT (BY AYYY)"
+  gO1PkgTokenSpaceGuid.PcdO1MenuDeviceName|"Xiaomi 15S Pro"
+  gO1PkgTokenSpaceGuid.PcdO1MenuShowLinux|FALSE
+  gO1PkgTokenSpaceGuid.PcdO1MenuShowMacOs|FALSE
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|0
 
 [LibraryClasses]

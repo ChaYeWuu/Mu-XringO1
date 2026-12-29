@@ -14,6 +14,7 @@
   BUILD_TARGETS                  = RELEASE|DEBUG
   SKUID_IDENTIFIER               = DEFAULT
   FLASH_DEFINITION               = jinghuPkg/jinghu.fdf
+  DEFINE ENABLE_MACOS            = 0
 
 !include O1Pkg/O1Pkg.dsc.inc
 
@@ -49,6 +50,13 @@
 
   # Multi-boot menu handles its own 5s countdown
   gO1PkgTokenSpaceGuid.PcdO1MenuTitle|"XIAOMI PAD 7 ULTRA - MULTI BOOT (BY AYYY)"
+  gO1PkgTokenSpaceGuid.PcdO1MenuDeviceName|"Xiaomi Pad 7 Ultra"
+  gO1PkgTokenSpaceGuid.PcdO1MenuShowLinux|TRUE
+!if $(ENABLE_MACOS) == 1
+  gO1PkgTokenSpaceGuid.PcdO1MenuShowMacOs|TRUE
+!else
+  gO1PkgTokenSpaceGuid.PcdO1MenuShowMacOs|FALSE
+!endif
   gEfiMdePkgTokenSpaceGuid.PcdPlatformBootTimeOut|0
 
 [LibraryClasses]
@@ -58,6 +66,9 @@
   RealTimeClockLib|EmbeddedPkg/Library/VirtualRealTimeClockLib/VirtualRealTimeClockLib.inf
   DeviceBootManagerLib|O1Pkg/Library/O1MultiBootMenuLib/O1MultiBootMenuLib.inf
   PlatformBootOptionsLib|O1Pkg/Library/O1BootOptionsLib/O1BootOptionsLib.inf
+!if $(ENABLE_MACOS) == 1
+  UniXNULib|UniXNUPkg/Library/UniXNULib/UniXNULib.inf
+!endif
 
 [Components]
   O1Pkg/Drivers/O1GopDxe/O1GopDxe.inf
@@ -67,3 +78,7 @@
   O1Pkg/Drivers/O1UfsDxe/O1UfsDxe.inf
   O1Pkg/Applications/O1AndroidBoot/O1AndroidBoot.inf
   O1Pkg/Applications/O1LinuxBoot/O1LinuxBoot.inf
+!if $(ENABLE_MACOS) == 1
+  DarwinBootPkg/Driver/DarwinBoot.inf
+  UniXNUPkg/Application/UniXNU/UniXNU.inf
+!endif

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>O1 多系统助手</title>
+<style>
+:root {
+  --bg: #f4f6fa;
+  --card: #ffffff;
+  --sub: #f0f3f8;
+  --border: #e5eaf2;
+  --text: #141820;
+  --muted: #647084;
+  --accent: #0d84ff;
+  --accent-soft: #e8f3ff;
+  --ok: #15803d;
+  --ok-soft: #e8f8ee;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --err: #dc2626;
+  --err-soft: #fee2e2;
+  --term-bg: #111622;
+  --term-fg: #dbe4f3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c0e13;
+    --card: #161a23;
+    --sub: #1e2430;
+    --border: #283041;
+    --text: #eef2f8;
+    --muted: #93a0b7;
+    --accent: #3b9eff;
+    --accent-soft: #132945;
+    --ok: #4ade80;
+    --ok-soft: #112d1e;
+    --warn: #fbbf24;
+    --warn-soft: #33260f;
+    --err: #f87171;
+    --err-soft: #351418;
+    --term-bg: #090b10;
+    --term-fg: #d5dfef;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  padding: 16px 14px 36px;
+  font-family: -apple-system, "MiSans", "PingFang SC", "Noto Sans CJK SC", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 2px; }
+.title-box h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; }
+.title-box p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.03);
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.card-title { font-size: 16px; font-weight: 700; margin: 0; }
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.pill-ok { background: var(--ok-soft); color: var(--ok); }
+.pill-warn { background: var(--warn-soft); color: var(--warn); }
+.pill-err { background: var(--err-soft); color: var(--err); }
+.pill-info { background: var(--accent-soft); color: var(--accent); }
+.pill-muted { background: var(--sub); color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stat { background: var(--sub); border-radius: 14px; padding: 10px 12px; }
+.stat .k { font-size: 11px; color: var(--muted); }
+.stat .v { font-size: 14px; font-weight: 700; margin-top: 2px; word-break: break-all; }
+.desc { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: var(--muted); word-break: break-all; }
+.btn {
+  appearance: none; border: none; border-radius: 14px;
+  padding: 11px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  transition: opacity .15s, transform .08s;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn-primary { background: var(--accent); color: #fff; width: 100%; }
+.btn-ghost { background: var(--sub); color: var(--text); padding: 8px 12px; font-size: 13px; border-radius: 12px; }
+.btn-row { display: flex; gap: 8px; margin-top: 10px; }
+.btn-row .btn-primary { flex: 1; }
+.fw-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
+.fw-item {
+  background: var(--sub); border-radius: 14px; padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.fw-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fw-name { font-size: 13.5px; font-weight: 600; word-break: break-all; }
+.notice {
+  background: var(--accent-soft); color: var(--accent);
+  border-radius: 14px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 12px;
+}
+.notice-ok { background: var(--ok-soft); color: var(--ok); }
+.notice-warn { background: var(--warn-soft); color: var(--warn); }
+pre.log {
+  margin: 0; padding: 12px; border-radius: 14px;
+  background: var(--term-bg); color: var(--term-fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px; line-height: 1.45;
+  max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+}
+.empty { text-align: center; padding: 14px 8px; color: var(--muted); font-size: 13px; background: var(--sub); border-radius: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="title-box">
+      <h1>O1 多系统助手</h1>
+      <p>小米玄戒 XRING O1 · ESP Boot &amp; 固件同步</p>
+    </div>
+    <button class="btn btn-ghost" id="btnRefresh" onclick="refreshAll()">刷新状态</button>
+  </div>
+
+  <!-- 设备状态 -->
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">设备与 ESP 状态</h2>
+      <span class="pill pill-muted" id="pillEnv">检测中…</span>
+    </div>
+    <div class="grid">
+      <div class="stat"><div class="k">设备 / 代号</div><div class="v" id="stDevice">—</div></div>
+      <div class="stat"><div class="k">当前活动槽位</div><div class="v" id="stSlot">—</div></div>
+      <div class="stat"><div class="k">ESP 分区</div><div class="v" id="stEsp">—</div></div>
+      <div class="stat"><div class="k">待提取固件</div><div class="v" id="stReqCount">—</div></div>
+    </div>
+  </div>
+
+  <!-- 1. 同步 Android Boot 到 ESP -->
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">1. 同步 Android Boot 到 ESP</h2>
+      <span class="pill pill-muted" id="pillBoot">检测中</span>
+    </div>
+    <p class="desc" id="txtBootDesc">将当前活动槽位的 Android 内核镜像原子写入 ESP:\EFI\Android\boot.img，供 UEFI 菜单直接启动 Android（自动拦截 UEFI 镜像防误覆盖）。</p>
+    <div class="mono" id="txtBootSha" style="margin-bottom:12px;"></div>
+    <button class="btn btn-primary" id="btnSyncBoot" onclick="runSyncBoot()">立即同步 Boot 到 ESP</button>
+  </div>
+
+  <!-- 2. 提取 Windows 驱动更新所需固件 -->
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">2. 提取 Windows 更新固件</h2>
+      <span class="pill pill-muted" id="pillFw">检测中</span>
+    </div>
+    <p class="desc">在 Windows 下使用「O1 驱动更新工具」发现缺少本机闭源固件时，工具会把所需固件清单写入 ESP:\O1Firmware\request.json；在此一键只读提取后重启回 Windows 即可自动完成安装。</p>
+    <div id="fwNotice"></div>
+    <div id="fwListBox"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btnExtractFw" onclick="runExtractFw()">提取更新固件到 ESP</button>
+      <button class="btn btn-ghost" id="btnClearReq" onclick="runClearReq()" style="display:none;">清除请求</button>
+    </div>
+  </div>
+
+  <!-- 实时日志 -->
+  <div class="card">
+    <div class="card-head">
+      <h2 class="card-title">执行日志</h2>
+      <button class="btn btn-ghost" onclick="clearLog()">清空</button>
+    </div>
+    <pre class="log" id="logBox">等待加载状态…</pre>
+  </div>
+</div>
+
+<script>
+const MOD_DIR = "/data/adb/modules/o1_esp_boot_sync";
+let busy = false;
+let cbSeq = 0;
+
+function appendLog(msg) {
+  const el = document.getElementById("logBox");
+  const ts = new Date().toTimeString().slice(0, 8);
+  el.textContent += (el.textContent ? "\n" : "") + `[${ts}] ${msg}`;
+  el.scrollTop = el.scrollHeight;
+}
+function clearLog() {
+  document.getElementById("logBox").textContent = "";
+}
+
+function ksuExec(cmd) {
+  return new Promise((resolve, reject) => {
+    if (typeof window.ksu === "undefined" || typeof window.ksu.exec !== "function") {
+      reject(new Error("未检测到 KernelSU WebUI 接口 (window.ksu.exec)，请在 KernelSU 管理器中打开本页面。"));
+      return;
+    }
+    const cbName = `__o1_ksu_cb_${Date.now()}_${++cbSeq}`;
+    window[cbName] = (errno, stdout, stderr) => {
+      try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+      resolve({ errno: Number(errno), stdout: String(stdout || ""), stderr: String(stderr || "") });
+    };
+    try {
+      window.ksu.exec(cmd, "{}", cbName);
+    } catch (e) {
+      try { delete window[cbName]; } catch (_) {}
+      reject(e);
+    }
+  });
+}
+
+function setBusy(v) {
+  busy = v;
+  for (const id of ["btnRefresh", "btnSyncBoot", "btnExtractFw", "btnClearReq"]) {
+    const el = document.getElementById(id);
+    if (el) el.disabled = v;
+  }
+}
+
+function setPill(id, cls, text) {
+  const el = document.getElementById(id);
+  el.className = "pill " + cls;
+  el.textContent = text;
+}
+
+function escHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function renderStatus(st) {
+  document.getElementById("stDevice").textContent = st.model ? `${st.model} / ${st.device || "?"}` : (st.device || "未知");
+  document.getElementById("stSlot").textContent = st.slot || "未知";
+  document.getElementById("stEsp").textContent = st.esp_found ? (st.esp_dev || "已找到") : "未找到";
+  setPill("pillEnv", st.esp_found ? "pill-ok" : "pill-err", st.esp_found ? "ESP 就绪" : "无 ESP");
+
+  // Boot 状态
+  document.getElementById("txtBootDesc").textContent = st.boot_msg || "";
+  const shaLines = [];
+  if (st.active_boot_sha256) shaLines.push(`活动槽 boot${st.slot}: ${st.active_boot_sha256.slice(0, 20)}…`);
+  if (st.esp_boot_sha256) shaLines.push(`ESP boot.img: ${st.esp_boot_sha256.slice(0, 20)}…`);
+  document.getElementById("txtBootSha").textContent = shaLines.join("  |  ");
+
+  if (st.boot_state === "synced") setPill("pillBoot", "pill-ok", "已同步 ✓");
+  else if (st.boot_state === "outdated") setPill("pillBoot", "pill-warn", "需重新同步");
+  else if (st.boot_state === "uefi_slot") setPill("pillBoot", "pill-info", "当前槽为 UEFI");
+  else setPill("pillBoot", "pill-err", "未同步");
+
+  // 固件请求与提取状态
+  const req = st.request && Array.isArray(st.request.items) ? st.request : null;
+  const done = st.done && Array.isArray(st.done.items) ? st.done : null;
+  const doneMap = {};
+  if (done) {
+    for (const it of done.items) doneMap[it.id] = it;
+  }
+
+  const noticeEl = document.getElementById("fwNotice");
+  const listEl = document.getElementById("fwListBox");
+  const btnExt = document.getElementById("btnExtractFw");
+  const btnClr = document.getElementById("btnClearReq");
+
+  if (!req || req.items.length === 0) {
+    document.getElementById("stReqCount").textContent = "0 项";
+    setPill("pillFw", done && done.ok_count > 0 ? "pill-ok" : "pill-muted",
+            done && done.ok_count > 0 ? `上次已提 ${done.ok_count} 项` : "无待处理请求");
+    noticeEl.innerHTML = done && done.ok_count > 0
+      ? `<div class="notice notice-ok">上次提取（${escHtml(done.extracted_at)}）：成功 ${done.ok_count} 项，缺失 ${done.missing_count || 0} 项。</div>`
+      : "";
+    listEl.innerHTML = `<div class="empty">当前 ESP 中没有待提取的 Windows 固件请求。</div>`;
+    btnExt.disabled = true;
+    btnClr.style.display = "none";
+  } else {
+    document.getElementById("stReqCount").textContent = `${req.items.length} 项`;
+    const allDoneOk = done && req.items.every(it => doneMap[it.id] && doneMap[it.id].status === "OK");
+    setPill("pillFw", allDoneOk ? "pill-ok" : "pill-warn", allDoneOk ? "已提取完成 ✓" : `待提取 ${req.items.length} 项`);
+    noticeEl.innerHTML = allDoneOk
+      ? `<div class="notice notice-ok">✓ 全部 ${req.items.length} 项固件已提取并校验写入 ESP！现在可以重启进入 Windows，打开「O1 驱动更新工具」自动吸收并安装。</div>`
+      : `<div class="notice notice-warn">来自驱动包 v${escHtml(req.pack_version || "?")}（${escHtml(req.requested_at || "")}）的请求：共 ${req.items.length} 项待提取固件。</div>`;
+    let html = `<div class="fw-list">`;
+    for (const it of req.items) {
+      const d = doneMap[it.id];
+      let badge = `<span class="pill pill-warn">待提取</span>`;
+      let extra = "";
+      if (d) {
+        if (d.status === "OK") {
+          badge = `<span class="pill pill-ok">已提取 ✓</span>`;
+          extra = `<div class="mono">SHA-256: ${escHtml((d.sha256 || "").slice(0, 20))}… (${d.bytes} B)</div>`;
+        } else if (d.status === "MISSING") {
+          badge = `<span class="pill pill-err">本机未找到</span>`;
+        } else {
+          badge = `<span class="pill pill-err">已拦截</span>`;
+        }
+      }
+      html += `<div class="fw-item">
+        <div class="fw-top"><span class="fw-name">${escHtml(it.id || it.win_dest)}</span>${badge}</div>
+        <div class="mono">源: ${escHtml(it.android_src || (it.android_globs || []).join(", "))}</div>
+        <div class="mono">目标: ${escHtml(it.win_dest)}</div>
+        ${extra}
+      </div>`;
+    }
+    html += `</div>`;
+    listEl.innerHTML = html;
+    btnExt.disabled = false;
+    btnClr.style.display = "inline-flex";
+  }
+}
+
+async function refreshAll() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    const r = await ksuExec(`sh "${MOD_DIR}/sync_firmware.sh" status`);
+    if (r.errno !== 0) {
+      appendLog("状态检测失败: " + (r.stderr || r.stdout));
+      setPill("pillEnv", "pill-err", "读取失败");
+      return;
+    }
+    const line = r.stdout.trim().split("\n").pop();
+    const st = JSON.parse(line);
+    renderStatus(st);
+    appendLog(`状态已刷新：${st.device || "?"} (${st.slot || "?"})，Boot=${st.boot_state}，待提取固件=${st.request && st.request.items ? st.request.items.length : 0} 项`);
+  } catch (e) {
+    appendLog("异常: " + e.message);
+    setPill("pillEnv", "pill-err", "不可用");
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function runSyncBoot() {
+  if (busy) return;
+  setBusy(true);
+  appendLog("开始同步当前槽位 boot 到 ESP...");
+  try {
+    const r = await ksuExec(`sh "${MOD_DIR}/sync_boot.sh"`);
+    if (r.stdout.trim()) appendLog(r.stdout.trim());
+    if (r.stderr.trim()) appendLog("[STDERR] " + r.stderr.trim());
+    appendLog(r.errno === 0 ? "✓ Boot 同步完成！" : `✗ Boot 同步失败 (rc=${r.errno})`);
+  } catch (e) {
+    appendLog("✗ 执行异常: " + e.message);
+  } finally {
+    setBusy(false);
+    await refreshAll();
+  }
+}
+
+async function runExtractFw() {
+  if (busy) return;
+  setBusy(true);
+  appendLog("开始按 ESP:\\O1Firmware\\request.list 提取本机原厂固件...");
+  try {
+    const r = await ksuExec(`sh "${MOD_DIR}/sync_firmware.sh" extract`);
+    if (r.stdout.trim()) appendLog(r.stdout.trim());
+    if (r.stderr.trim()) appendLog("[STDERR] " + r.stderr.trim());
+    appendLog(r.errno === 0 ? "✓ 固件提取流程结束！重启进入 Windows 即可自动完成更新。" : `✗ 固件提取返回 rc=${r.errno}`);
+  } catch (e) {
+    appendLog("✗ 执行异常: " + e.message);
+  } finally {
+    setBusy(false);
+    await refreshAll();
+  }
+}
+
+async function runClearReq() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    const r = await ksuExec(`sh "${MOD_DIR}/sync_firmware.sh" clear`);
+    if (r.stdout.trim()) appendLog(r.stdout.trim());
+    if (r.stderr.trim()) appendLog("[STDERR] " + r.stderr.trim());
+  } catch (e) {
+    appendLog("✗ 清理失败: " + e.message);
+  } finally {
+    setBusy(false);
+    await refreshAll();
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("logBox").textContent = "";
+  refreshAll();
+});
+</script>
+</body>
+</html>

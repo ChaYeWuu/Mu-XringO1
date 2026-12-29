@@ -1,0 +1,3 @@
+#!/system/bin/sh
+# 手动固件同步命令：o1-sync-firmware [status|extract|has-request|clear] [--esp /dev/block/...]
+exec sh /data/adb/modules/o1_esp_boot_sync/sync_firmware.sh "$@"

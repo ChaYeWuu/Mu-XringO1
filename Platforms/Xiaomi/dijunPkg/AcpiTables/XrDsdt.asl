@@ -132,6 +132,35 @@ DefinitionBlock ("", "DSDT", 2, "XRINGO", "XRDJ_F08", 0x00000002)
             Name (_STR, Unicode ("Xiaomi 15S Pro MediaTek MT6639 Wi-Fi 7 Adapter"))
         }
 
+        Device (DPU0)
+        {
+            Name (_HID, "XRNGD001")
+            Name (_UID, 1)
+            Name (_STA, 0x0F)
+            Name (_CCA, Zero)
+            Name (_STR, Unicode ("Xiaomi 15S Pro XRING O1 120Hz OLED Display"))
+            Name (_CRS, ResourceTemplate ()
+            {
+                Memory32Fixed (ReadWrite, 0xE7000000, 0x00020000)
+                Memory32Fixed (ReadWrite, 0xE8081000, 0x00001000)
+            })
+        }
+
+        Device (DP00)
+        {
+            Name (_HID, "XRNGD101")
+            Name (_UID, 1)
+            Name (_STA, 0x0F)
+            Name (_CCA, Zero)
+            Name (_STR, Unicode ("Xiaomi 15S Pro USB-C DisplayPort Alt-Mode Controller"))
+            Name (_CRS, ResourceTemplate ()
+            {
+                Memory32Fixed (ReadWrite, 0xE1900000, 0x00040000)
+                Memory32Fixed (ReadWrite, 0xE1940000, 0x00001000)
+                Memory32Fixed (ReadWrite, 0xE1948000, 0x00008000)
+            })
+        }
+
         /* === UEFI v8 Overnight P1/P2/P3 Devices (fallback no-xHCI) === */
 
         /* Suite: p1_gpu_dijun (GPU0) */

@@ -1352,12 +1352,225 @@ PollAnyKeyStroke (
 
 STATIC
 CHAR8
+FindCurrentSlotInText (
+  IN CONST CHAR8  *Text,
+  IN UINTN        Len
+  )
+{
+  STATIC CONST CHAR8  Key[]  = "slot_suffix";
+  UINTN               KeyLen = sizeof (Key) - 1U;
+  UINTN               Pos;
+
+  if ((Text == NULL) || (Len < KeyLen + 2U)) {
+    return '\0';
+  }
+  for (Pos = 0U; Pos + KeyLen + 2U <= Len; Pos++) {
+    if (CompareMem (Text + Pos, Key, KeyLen) == 0) {
+      UINTN  Scan;
+      for (Scan = Pos + KeyLen; (Scan + 1U < Len) && (Scan < Pos + KeyLen + 16U); Scan++) {
+        if ((Text[Scan] == '\n') || (Text[Scan] == '\r') || (Text[Scan] == '\0')) {
+          break;
+        }
+        if ((Text[Scan] == '_') && ((Text[Scan + 1U] == 'a') || (Text[Scan + 1U] == 'A'))) {
+          return 'A';
+        }
+        if ((Text[Scan] == '_') && ((Text[Scan + 1U] == 'b') || (Text[Scan + 1U] == 'B'))) {
+          return 'B';
+        }
+      }
+    }
+  }
+  return '\0';
+}
+
+STATIC
+UINT64
+ReadBeAddrProp (
+  IN CONST UINT8  *Prop,
+  IN UINT32       Len
+  )
+{
+  if (Len == 8U) {
+    return O1ReadBe64 (Prop);
+  }
+  if (Len == 4U) {
+    return (UINT64)O1ReadBe32 (Prop);
+  }
+  return 0ULL;
+}
+
+STATIC
+UINT32
+ReadLe32U8 (
+  IN CONST UINT8  *P
+  )
+{
+  return ((UINT32)P[0]) |
+         ((UINT32)P[1] << 8) |
+         ((UINT32)P[2] << 16) |
+         ((UINT32)P[3] << 24);
+}
+
+STATIC
+CHAR8
+DetectSlotFromLiveFdt (
+  IN CONST UINT8  *Fdt
+  )
+{
+  UINT32       TotalSize;
+  UINT32       OffStruct;
+  UINT32       OffStrings;
+  UINT32       SizeStruct;
+  UINT32       SizeStrings;
+  UINT32       Pos;
+  UINT32       EndPos;
+  INT32        Depth       = 0;
+  BOOLEAN      InChosen    = FALSE;
+  UINT64       RdStart     = 0ULL;
+  UINT64       RdEnd       = 0ULL;
+  CONST CHAR8  *Bootargs   = NULL;
+  UINT32       BootargsLen = 0U;
+
+  if ((Fdt == NULL) || (O1ReadBe32 (Fdt) != 0xD00DFEEDU)) {
+    return '\0';
+  }
+  TotalSize   = O1ReadBe32 (Fdt + 4U);
+  OffStruct   = O1ReadBe32 (Fdt + 8U);
+  OffStrings  = O1ReadBe32 (Fdt + 12U);
+  SizeStrings = O1ReadBe32 (Fdt + 32U);
+  SizeStruct  = O1ReadBe32 (Fdt + 36U);
+
+  if ((TotalSize < 40U) || (TotalSize > 0x00400000U) ||
+      (OffStruct >= TotalSize) || (OffStrings >= TotalSize) ||
+      (SizeStruct > TotalSize - OffStruct) || (SizeStrings > TotalSize - OffStrings))
+  {
+    return '\0';
+  }
+
+  Pos    = OffStruct;
+  EndPos = OffStruct + SizeStruct;
+
+  while (Pos + 4U <= EndPos) {
+    UINT32  Tok = O1ReadBe32 (Fdt + Pos);
+    Pos += 4U;
+
+    if (Tok == 0x00000004U) { /* FDT_NOP */
+      continue;
+    } else if (Tok == 0x00000009U) { /* FDT_END */
+      break;
+    } else if (Tok == 0x00000001U) { /* FDT_BEGIN_NODE */
+      CONST CHAR8  *Name = (CONST CHAR8 *)(Fdt + Pos);
+      UINT32       NLen  = 0U;
+      while ((Pos + NLen < EndPos) && (Name[NLen] != '\0')) {
+        NLen++;
+      }
+      if (Pos + NLen >= EndPos) {
+        break;
+      }
+      Pos = (Pos + NLen + 1U + 3U) & ~3U;
+      if ((Depth == 1) && O1StrEq (Name, "chosen")) {
+        InChosen = TRUE;
+      }
+      Depth++;
+    } else if (Tok == 0x00000002U) { /* FDT_END_NODE */
+      if (Depth == 2) {
+        InChosen = FALSE;
+      }
+      if (Depth > 0) {
+        Depth--;
+      }
+    } else if (Tok == 0x00000003U) { /* FDT_PROP */
+      UINT32       PropLen;
+      UINT32       NameOff;
+      UINT32       ValPos;
+      CONST CHAR8  *PropName;
+
+      if (Pos + 8U > EndPos) {
+        break;
+      }
+      PropLen = O1ReadBe32 (Fdt + Pos);
+      NameOff = O1ReadBe32 (Fdt + Pos + 4U);
+      Pos    += 8U;
+      ValPos  = Pos;
+      if ((PropLen > EndPos - Pos) || (NameOff >= SizeStrings)) {
+        break;
+      }
+      Pos = (Pos + PropLen + 3U) & ~3U;
+
+      if ((Depth == 2) && InChosen) {
+        PropName = (CONST CHAR8 *)(Fdt + OffStrings + NameOff);
+        if (O1StrEq (PropName, "linux,initrd-start")) {
+          RdStart = ReadBeAddrProp (Fdt + ValPos, PropLen);
+        } else if (O1StrEq (PropName, "linux,initrd-end")) {
+          RdEnd = ReadBeAddrProp (Fdt + ValPos, PropLen);
+        } else if (O1StrEq (PropName, "bootargs")) {
+          Bootargs    = (CONST CHAR8 *)(Fdt + ValPos);
+          BootargsLen = PropLen;
+        }
+      }
+    } else {
+      break;
+    }
+  }
+
+  /* Priority 1: Live ABL #BOOTCONFIG\n trailer inside mapped Boot Initrd window (0x0A000000..0x0C000000) */
+  if ((RdStart >= 0x00A000000ULL) && (RdEnd <= 0x00C000000ULL) &&
+      (RdEnd > RdStart) && ((RdEnd - RdStart) >= 20ULL))
+  {
+    CONST UINT8  *Tail = (CONST UINT8 *)(UINTN)(RdEnd - 20ULL);
+    if (CompareMem (Tail + 8U, "#BOOTCONFIG\n", 12U) == 0) {
+      UINT32  BcSize = ReadLe32U8 (Tail + 0U);
+      UINT32  BcCsum = ReadLe32U8 (Tail + 4U);
+      if ((BcSize > 0U) && (BcSize <= 65536U) && ((UINT64)BcSize <= (RdEnd - RdStart - 20ULL))) {
+        CONST UINT8  *BcData = (CONST UINT8 *)(UINTN)(RdEnd - 20ULL - (UINT64)BcSize);
+        UINT32       Calc    = 0U;
+        UINT32       I;
+        for (I = 0U; I < BcSize; I++) {
+          Calc += (UINT32)BcData[I];
+        }
+        if (Calc == BcCsum) {
+          CHAR8  Slot = FindCurrentSlotInText ((CONST CHAR8 *)BcData, BcSize);
+          if (Slot != '\0') {
+            return Slot;
+          }
+        }
+      }
+    }
+  }
+
+  /* Priority 2: FDT /chosen/bootargs */
+  if ((Bootargs != NULL) && (BootargsLen > 0U)) {
+    CHAR8  Slot = FindCurrentSlotInText (Bootargs, BootargsLen);
+    if (Slot != '\0') {
+      return Slot;
+    }
+  }
+
+  return '\0';
+}
+
+STATIC
+CHAR8
 DetectDisplaySlotChar (
   VOID
   )
 {
-  CONST CHAR8  *DefSlot = (CONST CHAR8 *)FixedPcdGetPtr (PcdO1AndroidSlotSuffix);
+  volatile UINT64  *FdtHandoff = (volatile UINT64 *)(UINTN)O1_FDT_HANDOFF_BASE_ADDR;
+  CONST CHAR8      *DefSlot;
 
+  /* 1. Read real active boot slot from live ABL FDT / #BOOTCONFIG handed off by BootShim */
+  if (FdtHandoff[0] == O1_FDT_HANDOFF_MAGIC_VAL) {
+    UINT64  FdtPa = FdtHandoff[1];
+    if ((FdtPa >= 0x000100000ULL) && (FdtPa < 0x100000000ULL) && ((FdtPa & 0x7ULL) == 0ULL)) {
+      CHAR8  LiveSlot = DetectSlotFromLiveFdt ((CONST UINT8 *)(UINTN)FdtPa);
+      if ((LiveSlot == 'A') || (LiveSlot == 'B')) {
+        return LiveSlot;
+      }
+    }
+  }
+
+  /* 2. Static board PCD fallback only if live FDT / bootconfig does not expose slot_suffix */
+  DefSlot = (CONST CHAR8 *)FixedPcdGetPtr (PcdO1AndroidSlotSuffix);
   if ((DefSlot != NULL) && ((DefSlot[0] == 'b') || (DefSlot[0] == 'B') ||
                             ((DefSlot[0] == '_') && ((DefSlot[1] == 'b') || (DefSlot[1] == 'B')))))
   {

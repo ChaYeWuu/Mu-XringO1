@@ -883,11 +883,21 @@ O1MenuRenderToBuffer (
   UINT32      TitleQ8;
   UINT32      Meta1Q8;
   UINT32      Meta2Q8;
+  UINT32      BadgeQ8;
+  UINT32      BadgeUiQ8;
+  INT32       BadgeGap;
+  INT32       BadgePadX;
+  INT32       BadgePadY;
+  INT32       BadgeW1;
+  INT32       BadgeW2;
+  INT32       BadgeW;
+  INT32       BadgeH;
   CHAR8       Info1[96];
   CHAR8       Info2[128];
   INT32       TextColW;
   INT32       WTitle;
   INT32       WInfo1;
+  INT32       WInfo1Line;
   INT32       WInfo2;
   INT32       HeroTotalW;
   INT32       HeroX;
@@ -1008,28 +1018,42 @@ O1MenuRenderToBuffer (
 
   /* ---- 2. Top Hero: Left XRING O1 chip + Right Device Name & Metadata ---- */
   if (!IsPortrait) {
-    ChipW    = (INT32)((268U * U) >> 8);
-    ChipH    = (INT32)((290U * U) >> 8);
-    HeroGap  = (INT32)((56U * U) >> 8);
-    TitleQ8  = (U * 102U) / 100U;
-    Meta1Q8  = (U * 96U)  / 100U;
-    Meta2Q8  = (U * 98U)  / 100U;
-    HeroY    = (H * 7) / 100;
+    ChipW     = (INT32)((268U * U) >> 8);
+    ChipH     = (INT32)((290U * U) >> 8);
+    HeroGap   = (INT32)((56U * U) >> 8);
+    TitleQ8   = (U * 102U) / 100U;
+    Meta1Q8   = (U * 96U)  / 100U;
+    Meta2Q8   = (U * 98U)  / 100U;
+    BadgeGap  = (INT32)((18U * U) >> 8);
+    BadgePadX = (INT32)((15U * U) >> 8);
+    BadgePadY = (INT32)((5U  * U) >> 8);
+    HeroY     = (H * 7) / 100;
   } else {
-    ChipW    = (INT32)((238U * U) >> 8);
-    ChipH    = (INT32)((258U * U) >> 8);
-    HeroGap  = (INT32)((36U * U) >> 8);
-    TitleQ8  = (U * 82U)  / 100U;
-    Meta1Q8  = (U * 76U)  / 100U;
-    Meta2Q8  = (U * 82U)  / 100U;
-    HeroY    = (H * 14) / 100;
+    ChipW     = (INT32)((238U * U) >> 8);
+    ChipH     = (INT32)((258U * U) >> 8);
+    HeroGap   = (INT32)((36U * U) >> 8);
+    TitleQ8   = (U * 82U)  / 100U;
+    Meta1Q8   = (U * 76U)  / 100U;
+    Meta2Q8   = (U * 82U)  / 100U;
+    BadgeGap  = (INT32)((12U * U) >> 8);
+    BadgePadX = (INT32)((12U * U) >> 8);
+    BadgePadY = (INT32)((4U  * U) >> 8);
+    HeroY     = (H * 14) / 100;
   }
 
-  WTitle   = MeasureTextQ8 (&mFontTitle, TitleQ8, Cfg->DeviceName);
-  WInfo1   = MeasureTextQ8 (&mFontUi, Meta1Q8, Info1);
-  WInfo2   = MeasureTextQ8 (&mFontMeta, Meta2Q8, Info2);
-  TextColW = WTitle;
-  if (WInfo1 > TextColW) { TextColW = WInfo1; }
+  BadgeQ8    = (Meta1Q8 * 92U) / 100U;
+  BadgeUiQ8  = (BadgeQ8 * (UINT32)mFontMeta.Ascent) / (UINT32)mFontUi.Ascent;
+  BadgeW1    = MeasureTextQ8 (&mFontMeta, BadgeQ8,   "by ");
+  BadgeW2    = MeasureTextQ8 (&mFontUi,   BadgeUiQ8, "@ayyy");
+  BadgeW     = BadgePadX * 2 + BadgeW1 + BadgeW2;
+  BadgeH     = (INT32)(((UINT32)mFontMeta.LineHeight * BadgeQ8) >> 8) + BadgePadY * 2;
+
+  WTitle     = MeasureTextQ8 (&mFontTitle, TitleQ8, Cfg->DeviceName);
+  WInfo1     = MeasureTextQ8 (&mFontUi, Meta1Q8, Info1);
+  WInfo1Line = WInfo1 + BadgeGap + BadgeW;
+  WInfo2     = MeasureTextQ8 (&mFontMeta, Meta2Q8, Info2);
+  TextColW   = WTitle;
+  if (WInfo1Line > TextColW) { TextColW = WInfo1Line; }
   if (WInfo2 > TextColW) { TextColW = WInfo2; }
 
   HeroTotalW = ChipW + HeroGap + TextColW;
@@ -1039,14 +1063,24 @@ O1MenuRenderToBuffer (
     TitleQ8    = (TitleQ8 * (UINT32)Shrink) >> 8;
     Meta1Q8    = (Meta1Q8 * (UINT32)Shrink) >> 8;
     Meta2Q8    = (Meta2Q8 * (UINT32)Shrink) >> 8;
+    BadgeQ8    = (Meta1Q8 * 92U) / 100U;
+    BadgeUiQ8  = (BadgeQ8 * (UINT32)mFontMeta.Ascent) / (UINT32)mFontUi.Ascent;
+    BadgeGap   = (BadgeGap  * Shrink) >> 8;
+    BadgePadX  = (BadgePadX * Shrink) >> 8;
+    BadgePadY  = (BadgePadY * Shrink) >> 8;
     ChipW      = (ChipW   * Shrink) >> 8;
     ChipH      = (ChipH   * Shrink) >> 8;
     HeroGap    = (HeroGap * Shrink) >> 8;
+    BadgeW1    = MeasureTextQ8 (&mFontMeta, BadgeQ8,   "by ");
+    BadgeW2    = MeasureTextQ8 (&mFontUi,   BadgeUiQ8, "@ayyy");
+    BadgeW     = BadgePadX * 2 + BadgeW1 + BadgeW2;
+    BadgeH     = (INT32)(((UINT32)mFontMeta.LineHeight * BadgeQ8) >> 8) + BadgePadY * 2;
     WTitle     = MeasureTextQ8 (&mFontTitle, TitleQ8, Cfg->DeviceName);
     WInfo1     = MeasureTextQ8 (&mFontUi, Meta1Q8, Info1);
+    WInfo1Line = WInfo1 + BadgeGap + BadgeW;
     WInfo2     = MeasureTextQ8 (&mFontMeta, Meta2Q8, Info2);
     TextColW   = WTitle;
-    if (WInfo1 > TextColW) { TextColW = WInfo1; }
+    if (WInfo1Line > TextColW) { TextColW = WInfo1Line; }
     if (WInfo2 > TextColW) { TextColW = WInfo2; }
     HeroTotalW = ChipW + HeroGap + TextColW;
   }
@@ -1062,13 +1096,46 @@ O1MenuRenderToBuffer (
     INT32  LineInfo2H = (INT32)(((UINT32)mFontMeta.LineHeight * Meta2Q8) >> 8);
     INT32  Gap1       = (INT32)((10U * U) >> 8);
     INT32  Gap2       = (INT32)((8U  * U) >> 8);
+    INT32  Info1Y;
+    INT32  BadgeX;
+    INT32  BadgeY;
+    INT32  BadgeTxtH;
+    INT32  BadgeTxtY;
+    INT32  BadgeBrd;
 
     TextBlockH = LineTitleH + Gap1 + LineInfo1H + Gap2 + LineInfo2H;
     TextY      = HeroY + (ChipH - TextBlockH) / 2;
+    Info1Y     = TextY + LineTitleH + Gap1;
 
     DrawTextQ8 (Fb, &mFontTitle, TextX, TextY, TitleQ8, 248U, 250U, 255U, Cfg->DeviceName);
-    DrawTextQ8 (Fb, &mFontUi,    TextX, TextY + LineTitleH + Gap1, Meta1Q8, 178U, 188U, 204U, Info1);
-    DrawTextQ8 (Fb, &mFontMeta,  TextX, TextY + LineTitleH + Gap1 + LineInfo1H + Gap2, Meta2Q8, 126U, 140U, 160U, Info2);
+    DrawTextQ8 (Fb, &mFontUi,    TextX, Info1Y, Meta1Q8, 178U, 188U, 204U, Info1);
+
+    /* Dual-tone author capsule badge beside device codename */
+    BadgeX    = TextX + WInfo1 + BadgeGap;
+    BadgeY    = Info1Y + (LineInfo1H - BadgeH) / 2;
+    BadgeTxtH = (INT32)(((UINT32)mFontMeta.LineHeight * BadgeQ8) >> 8);
+    BadgeTxtY = BadgeY + (BadgeH - BadgeTxtH) / 2 - (INT32)((2U * U) >> 8);
+    BadgeBrd  = (INT32)((2U * U) >> 8);
+    if (BadgeBrd < 2) { BadgeBrd = 2; }
+
+    DrawRoundedPanel (
+      Fb,
+      BadgeX,
+      BadgeY,
+      BadgeW,
+      BadgeH,
+      BadgeH / 2,
+      BadgeBrd,
+      0,
+      16U, 28U, 50U,   /* Deep blue-slate top */
+      10U, 17U, 32U,   /* Deep blue-slate bottom */
+      46U, 102U, 178U, /* Crisp electric-blue rim */
+      FALSE
+      );
+    DrawTextQ8 (Fb, &mFontMeta, BadgeX + BadgePadX,           BadgeTxtY, BadgeQ8,   148U, 166U, 192U, "by ");
+    DrawTextQ8 (Fb, &mFontUi,   BadgeX + BadgePadX + BadgeW1, BadgeTxtY, BadgeUiQ8, 108U, 184U, 255U, "@ayyy");
+
+    DrawTextQ8 (Fb, &mFontMeta,  TextX, Info1Y + LineInfo1H + Gap2, Meta2Q8, 126U, 140U, 160U, Info2);
   }
 
   /* ---- 3. Primary OS Cards Row ---- */
